@@ -1,0 +1,214 @@
+{
+  "updatedAt": "2026-11-26T16:17:15.054Z",
+  "createdAt": "2026-11-26T15:34:08.233Z",
+  "id": "zpEEpqWeRsHtzcrV",
+  "name": "Создание базы RAG",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26b88045-3db4-461e-a4d9-3f4079f333df",
+              "name": "document",
+              "value": "# FAQ: система отбора заказов на фриланс-бирже  Внутренняя инструкция помощника. Отвечай только по этому документу.  ## Что это за система  Автоматический монитор новых заказов на фриланс-бирже Kwork. Задача — не пропускать подходящие заказы и не тратить время на просмотр всей ленты вручную. В личную копилку попадают только лучшие заказы: не более пяти за один поиск.  ## Как работает поиск  Поиск выполняется два раза в день: первый — при включении компьютера, второй — через пять часов или при следующем включении (что раньше). За один поиск монитор догоняет ленту заказов до 12 часов глубины. Компьютер выключен — поиск не идёт.  ## Воронка отбора (по порядку)  1. **Лента** — берутся новые заказы до 12 часов давности. 2. **Отсев** — выбрасываются заказы с 30 и более откликами, курсовые работы    и темы из списка исключений. Отклонённые заказы не показываются вообще. 3. **Правила** — из оставшихся отбираются до 10 самых перспективных. 4. **ИИ-оценка** — модель выбирает не более 5 заказов и ставит каждому уровень:    «по силам» (можно брать сразу), «на вырост» (сложно, но полезно для роста),    «учебный» (тренировочный). К каждому прикладывается короткое пояснение.    Без ключа ИИ в копилку автоматически попадают топ-5 по правилам. 5. **Копилка** — отобранные заказы показываются на странице-копилке.  ## Копилка и статусы  Копилка открывается двойным кликом по странице index.html в браузере. С карточкой заказа можно: «В работу» (остаётся с жёлтой меткой) или «Удалить» (убрать навсегда). Кнопка «Убрать всё, кроме „в работу\"» делает чистку за один клик. Статусы карточек хранятся в том браузере, где открыли страницу.  ## Настройки и файлы  - `config.json` — настройки: пороги, ключевые слова, темы-исключения. - `state.json` и `data.json` — память: что уже было просмотрено, что лежит в копилке. - `log.txt` — дневник работы; если сайт поменяет внутренний формат, проблема видна   в этой функции разбора ленты (parse_want). - Зависимости живут в отдельном окружении `venv/` внутри папки проекта.  ## Команды  | Команда | Что делает | |---|---| | `zsh install.sh` | включить расписание (один раз) | | `zsh install.sh off` | отключить поиск | | `zsh install.sh on` | включить снова | | `zsh install.sh remove` | удалить расписание полностью | | `python3 monitor.py` | один прогон вручную (программа сама решит, пора ли искать) | | `open index.html` | открыть копилку |  ## Правила оценки заказов  Цены в воронке почти не влияют на отбор: важнее новый опыт, пополнение портфолио и отзыв. Актуальность заявки — 14 дней: запись старше двух недель не подлежит хранению и удаляется.  ## Что считать сбоем  Заказы перестали приходить в копилку при живом расписании → смотреть `log.txt` (вероятно, изменился формат сайта). ИИ-оценка не выбирает заказы → ключ ИИ читается из файла окружения `.env`; без ключа работает запасной режим «топ-5 по правилам». Расписание слетело → включить заново командой `zsh install.sh`.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -272,
+        -16
+      ],
+      "id": "c1011c5a-2030-45c3-ae48-365e51899cd4",
+      "name": "Документ"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        -16
+      ],
+      "id": "3862ffde-50d3-485e-a419-56e95d0abcb3",
+      "name": "Старт (вручную)"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "kwork-faq",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        -16
+      ],
+      "id": "9ea3748c-9f24-4065-98a7-cfc8fabbe112",
+      "name": "Запись чанков в Qdrant",
+      "credentials": {
+        "qdrantApi": {
+          "id": "WMFFH8vXrTStiMjO",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        192
+      ],
+      "id": "fe4a783b-b272-46e8-8c5e-695f3d9ca1eb",
+      "name": "Эмбеддинги текста",
+      "credentials": {
+        "openAiApi": {
+          "id": "KPnwLgKQn4gxsH5W",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        192
+      ],
+      "id": "df60d500-36ee-46c5-a547-50b48fdfe26b",
+      "name": "Загрузчик данных (JSON)"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        192,
+        288
+      ],
+      "id": "e220a569-9527-4355-9a13-26be070aa3d2",
+      "name": "Нарезка на чанки 800/100"
+    }
+  ],
+  "connections": {
+    "Документ": {
+      "main": [
+        [
+          {
+            "node": "Запись чанков в Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Старт (вручную)": {
+      "main": [
+        [
+          {
+            "node": "Документ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Эмбеддинги текста": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Запись чанков в Qdrant",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загрузчик данных (JSON)": {
+      "ai_document": [
+        [
+          {
+            "node": "Запись чанков в Qdrant",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нарезка на чанки 800/100": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Загрузчик данных (JSON)",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "2933f874-af5f-4b45-8cdb-26a26044e59f",
+  "activeVersionId": null,
+  "versionCounter": 24,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-26T15:34:08.240Z",
+      "createdAt": "2026-11-26T15:34:08.240Z",
+      "role": "workflow:owner",
+      "workflowId": "zpEEpqWeRsHtzcrV",
+      "projectId": "Fro82ddAVgrqnJmN",
+      "project": {
+        "updatedAt": "2026-11-04T20:27:43.488Z",
+        "createdAt": "2026-11-04T19:44:05.826Z",
+        "id": "Fro82ddAVgrqnJmN",
+        "name": "Mikhail Zolotarev <zolotarevm@me.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "7db3a9b6-1051-43d1-ae78-1be4b09d59b8"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
